@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Mes cartes</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#c2410c">
@@ -8,8 +8,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes cartes">
 <style>
-html:not(.ok) #app{visibility:hidden}
-
 :root{--bg:#eeece6;--pn:#fff;--tx:#1d1d1b;--mu:#6b6a64;--bd:#dcdad2;--ac:#c2410c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121216;--pn:#202026;--tx:#ececea;--mu:#9a99a0;--bd:#33333b;--ac:#fb923c;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#121216;--pn:#202026;--tx:#ececea;--mu:#9a99a0;--bd:#33333b;--ac:#fb923c;color-scheme:dark}
@@ -49,37 +47,44 @@ main{flex:1;position:relative;overflow:hidden;min-width:0}
 .pin b{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:var(--ac);border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px #0006;cursor:pointer}
 .pin span{position:absolute;left:12px;top:-12px;white-space:nowrap;background:var(--pn);color:var(--tx);padding:2px 6px;border-radius:6px;font-size:12px;box-shadow:0 1px 4px #0004;pointer-events:none}
 .hit{position:absolute;z-index:3;background:#facc1599;box-shadow:0 0 0 calc(4px*var(--inv,1)) #eab308;border-radius:2px;pointer-events:none}
-#sh{display:none}
-#toast{display:none;position:fixed;left:50%;bottom:calc(var(--pk,60px) + 10px);transform:translateX(-50%);background:#000d;color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;z-index:30;max-width:88%;text-align:center;pointer-events:none}
-@media (max-width:720px){
-html,body{overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
-input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea{font-size:16px!important}
-:root{--pk:calc(52px + env(safe-area-inset-bottom,0px))}
-#app{display:block;position:fixed;inset:0;overflow:hidden}
-main{position:absolute;inset:0}
-aside{position:absolute;left:0;right:0;bottom:0;width:auto;height:88%;border-right:0;border-top:1px solid var(--bd);border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0003;display:flex;flex-direction:column;overflow:hidden;padding:0;z-index:20;transform:translateY(var(--sy,calc(100% - var(--pk))));transition:transform .25s ease}
-aside.drag{transition:none}
-#sh{display:flex;flex-direction:column;align-items:center;height:52px;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-#sh .gr{width:40px;height:5px;border-radius:3px;background:var(--bd);margin:8px 0 6px}
-#sh .tt{font-weight:600;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#sbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
-aside h1{display:none}
-#tb{gap:4px;top:calc(6px + env(safe-area-inset-top,0px));left:6px;right:6px}
-#tb button{font-size:0;padding:5px 8px;line-height:1}
-#tb button::first-letter{font-size:17px}
-#tb #mc{font-size:12px}
-#tb #mc::first-letter{font-size:12px}
-}
-
+@media (max-width:720px){#app{flex-direction:column}main{order:1;flex:none;height:58%}aside{order:2;width:auto;flex:1;border-right:0;border-top:1px solid var(--bd)}}
 </style></head><body>
-<div id="gate" style="position:fixed;inset:0;z-index:99999;background:var(--bg);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
-<div style="background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:24px;width:100%;max-width:320px;box-shadow:0 4px 24px #0003;text-align:center">
-<div style="font-size:20px;font-weight:600;margin-bottom:4px">🗺️ Mes cartes</div>
-<div style="color:var(--mu);margin-bottom:16px">Accès protégé</div>
-<input id="gp" type="password" placeholder="Mot de passe" autocomplete="current-password" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent;border:1px solid var(--bd);border-radius:8px;padding:10px">
-<label style="display:block;margin:10px 0;color:var(--mu);font-size:13px"><input id="gr" type="checkbox" checked> Rester connecté sur cet appareil</label>
-<button id="gb" style="width:100%;font:inherit;background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px;cursor:pointer">Entrer</button>
-<div id="ge" style="color:#dc2626;min-height:20px;margin-top:10px;font-size:13px"></div></div></div>
+<div id="app">
+<aside>
+<h1>🗺️ Mes cartes</h1>
+<label class="b" for="f">＋ Ajouter une carte</label><input id="f" type="file" accept="application/pdf,image/*" multiple hidden>
+<p class="mu">PDF (avec texte, pour la recherche) ou image.</p>
+<ul id="maps"></ul>
+<p id="msg" class="mu"></p>
+<h2>Recherche</h2>
+<input id="q" type="search" placeholder="Un mot écrit sur la carte…" autocomplete="off">
+<label class="mu"><input type="checkbox" id="ww"> Mot entier uniquement</label>
+<div class="mu">Jaune décalé ? Échelle du texte : <input id="ts" type="number" step="0.05" min="0.1" max="50" style="width:72px;font:inherit;color:inherit;background:transparent;border:1px solid var(--bd);border-radius:6px;padding:2px 4px"> <button id="tsa">Auto</button></div>
+<div id="rc" class="mu"></div><ul id="res"></ul>
+<h2>Calque (2ᵉ carte)</h2>
+<div id="ovc" class="mu" hidden>
+<label>Transparence<input id="oop" type="range" min="0" max="100" value="50" style="width:100%"></label>
+<label>Rotation<input id="orot" type="range" min="-180" max="180" step="0.1" value="0" style="width:100%"></label>
+<button id="ors">Recentrer</button> <button id="odl">✕ Retirer</button></div>
+<p class="mu">« Caler » : glissez pour déplacer le calque, pincez (ou molette) pour le redimensionner et le tourner (Maj + molette).</p>
+<h2>Catégories</h2>
+<p class="mu">Cliquez sur une forme pour l’utiliser pour les nouveaux points.</p>
+<ul id="cats"></ul><button id="addc" style="margin:6px 12px">＋ Catégorie</button>
+<h2>Points de cette carte (<span id="pn">0</span>)</h2>
+<ul id="pts"></ul>
+</aside>
+<main>
+<div id="view"><canvas id="bc"></canvas><div id="stage"></div></div>
+<div id="tb">
+<button id="add">📍 Ajouter un point</button><button id="ovb">🗺️ Ajouter un calque</button><button id="ova" hidden>✥ Caler</button><input id="fo" type="file" accept="application/pdf,image/*" hidden><button id="dw">✏️ Dessiner</button><span id="dt" hidden style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="dc" type="color" value="#e11d48" style="width:34px;height:30px;padding:0;border:1px solid var(--bd);border-radius:6px;background:none" aria-label="Couleur"><input id="dwid" type="range" min="1" max="12" value="3" style="width:70px" aria-label="Épaisseur"><button id="de">🧽 Gomme</button><button id="du" aria-label="Annuler le dernier tracé">↶</button><button id="dv">👁️ Masquer</button><button id="dx">🗑️ Tout effacer</button></span>
+<button id="zi" aria-label="Zoom avant">＋</button><button id="zo" aria-label="Zoom arrière">－</button><button id="ft" aria-label="Ajuster">⤢</button>
+<button id="mb">🧭 Me placer</button><span id="mgp" hidden style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button id="mc">Caler le nord</button><label class="mu" title="Angle du nord par rapport au haut de la carte" style="margin:0;background:var(--pn);padding:3px 6px;border-radius:6px;box-shadow:0 1px 4px #0003">Nord <input id="mo" type="number" step="1" style="width:52px;font:inherit;color:inherit;background:transparent;border:1px solid var(--bd);border-radius:6px">°</label><button id="mx" aria-label="Retirer ma position">✕</button><span id="mh" class="mu" style="margin:0;background:var(--pn);padding:3px 6px;border-radius:6px"></span></span><span id="pg" hidden><button id="pp">‹</button> <span id="pgn"></span> <button id="pnx">›</button></span>
+</div>
+<div id="empty">Ajoutez une carte (PDF ou image) pour commencer.</div>
+</main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const view=$('#view'),stage=$('#stage'),bc=$('#bc');
@@ -287,4 +292,7 @@ $('#ts').oninput=()=>{const v=parseFloat($('#ts').value);if(v>0&&cur){cur.ts=v;s
 $('#tsa').onclick=()=>{if(cur){delete cur.ts;save();calib(true);search()}};
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&res.length)go((ri+1)%res.length)};
 (async()=>{db=await idb();maps=(await all()).sort((a,b)=>a.t-b.t);listMaps();pts();if(maps.length)open(maps[maps.length-1])})();
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script></body></html>
