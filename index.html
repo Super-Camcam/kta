@@ -184,9 +184,12 @@ async function open(m){cur=m;if(!m.cats)m.cats=[{id:'c0',name:'Général',shape:
 function pg(){$('#pg').hidden=!(pdf&&pdf.numPages>1);$('#pgn').textContent=page+' / '+(pdf?pdf.numPages:1)}
 async function setPage(n){if(!pdf||n<1||n>pdf.numPages)return;page=cur.page=n;save();await draw();pins();pts();fit();search();pg();drRender();meRender()}
 $('#pp').onclick=()=>setPage(page-1);$('#pnx').onclick=()=>setPage(page+1);
-const SRC_CAP=7000;
+const SRC_CAP=4000;/* iOS Safari refuse les canevas de plus d'environ 16M pixels (~4096x4096) ; on reste bien en dessous */
 const CAP=SRC_CAP;
-async function capImg(f){try{const b0=await createImageBitmap(f);if(Math.max(b0.width,b0.height)<=CAP){b0.close();return f}const s=CAP/Math.max(b0.width,b0.height),c=document.createElement('canvas');c.width=Math.round(b0.width*s);c.height=Math.round(b0.height*s);c.getContext('2d').drawImage(b0,0,0,c.width,c.height);b0.close();const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));return bl||f}catch(e){return f}}
+async function capImg(f){try{const dims=await createImageBitmap(f);const w0=dims.width,h0=dims.height;dims.close();if(Math.max(w0,h0)<=CAP)return f;const s=CAP/Math.max(w0,h0),W2=Math.round(w0*s),H2=Math.round(h0*s);
+ let b0;try{b0=await createImageBitmap(f,{resizeWidth:W2,resizeHeight:H2,resizeQuality:'medium'})}catch(e){b0=await createImageBitmap(f)}
+ const c=document.createElement('canvas');c.width=Math.min(W2,b0.width);c.height=Math.min(H2,b0.height);c.getContext('2d').drawImage(b0,0,0,c.width,c.height);b0.close();
+ const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));return bl||f}catch(e){return f}}
 $('#f').onchange=async e=>{for(const f0 of e.target.files){const isPdf=f0.type==='application/pdf'||/\.pdf$/i.test(f0.name);say(isPdf?'':'Pr\u00e9paration de l\u2019image\u2026');const f=isPdf?f0:await capImg(f0);const m={id:Date.now()+Math.random().toString(36).slice(2,6),name:f0.name.replace(/\.[^.]+$/,''),type:isPdf?'pdf':'img',blob:f,pins:[],page:1,t:Date.now()};await put(m);maps.push(m);await open(m);warm(m)}e.target.value=''};
 /* pr\u00e9-d\u00e9coupe en arri\u00e8re-plan, par petits blocs, pour que la navigation soit fluide d\u00e8s les premiers d\u00e9placements */
 async function warm(m){if(m.type==='tiles')return;await new Promise(r=>setTimeout(r,400));const L=-1,mlv=2**L,t=TS/mlv,cols=Math.ceil(W/t),rows=Math.ceil(H/t);
