@@ -164,18 +164,19 @@ function listMaps(){const ul=$('#maps');ul.innerHTML='';maps.forEach(m=>{const l
  else{x.dataset.s=1;x.textContent='Sûr ?';t=setTimeout(()=>{delete x.dataset.s;x.textContent='✕'},3000)}});
  li.append(a,x);ul.append(li)})}
 /* ouverture / rendu */
-async function draw(){const p=await pdf.getPage(page),b=p.getViewport({scale:1}),s=Math.min(4,3600/b.width,Math.sqrt(16e6/(b.width*b.height))),vp=p.getViewport({scale:s});
- W=Math.round(vp.width);H=Math.round(vp.height);const pv=Math.min(1,PV/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*pv);c.height=Math.round(H*pv);const g0=c.getContext('2d');g0.fillStyle='#fff';g0.fillRect(0,0,c.width,c.height);
- await p.render({canvasContext:g0,viewport:p.getViewport({scale:s*pv})}).promise;
- prev=c;T.clear();gen++;pg0=p;s0=s;imEl=null;LM=Math.max(0,Math.floor(Math.log2(2/s)));paint();stage.style.width=W+'px';stage.style.height=H+'px';
+async function draw(){const p=await pdf.getPage(page),b=p.getViewport({scale:1}),s=Math.min(4,SRC_CAP/b.width,SRC_CAP/b.height),vp=p.getViewport({scale:s});
+ W=Math.round(vp.width);H=Math.round(vp.height);
+ const full=document.createElement('canvas');full.width=W;full.height=H;const gf=full.getContext('2d');gf.fillStyle='#fff';gf.fillRect(0,0,W,H);
+ await p.render({canvasContext:gf,viewport:vp}).promise;
+ const pv=Math.min(1,PV/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*pv);c.height=Math.round(H*pv);c.getContext('2d').drawImage(full,0,0,c.width,c.height);
+ prev=c;imEl=full;pg0=null;T.clear();gen++;s0=1;LM=0;paint();stage.style.width=W+'px';stage.style.height=H+'px';
  const t=await p.getTextContent();
- raw=t.items.filter(i=>i.str&&i.str.trim()).map(i=>{const m=pdfjsLib.Util.transform(vp.transform,i.transform),h=Math.hypot(m[2],m[3]);return{s:i.str,n:norm(i.str),x:m[4]/W,y:(m[5]-h)/H,w:i.width*s/W,h:h/H}});calib();if(pdf.numPages===1&&cur)c.toBlob(b=>{if(b){tput(cur.id+'/1/p',b);tput(cur.id+'/1/w',{v:1,n:1,W,H,s0,LM,raw})}},'image/jpeg',.9)}
+ raw=t.items.filter(i=>i.str&&i.str.trim()).map(i=>{const m=pdfjsLib.Util.transform(vp.transform,i.transform),h=Math.hypot(m[2],m[3]);return{s:i.str,n:norm(i.str),x:m[4]/W,y:(m[5]-h)/H,w:i.width*s/W,h:h/H}});calib();
+ if(pdf.numPages===1&&cur)c.toBlob(b=>{if(b){tput(cur.id+'/1/p',b);tput(cur.id+'/1/w',{v:1,n:1,W,H,s0,LM,raw})}},'image/jpeg',.9)}
 async function open(m){cur=m;if(!m.cats)m.cats=[{id:'c0',name:'Général',shape:'circle',color:PAL[0]}];ac=m.cats[0].id;catList();pdf=null;pg0=null;ovEl=null;imEl=null;prev=null;T.clear();gen++;paint();dsvg=null;DR={vis:true,s:[]};cs=null;ME=null;meEl=null;plm=false;cal=false;words=[];raw=[];stage.innerHTML='';$('#empty').hidden=true;say('Chargement…');listMaps();
  try{
   if(m.type==='pdf'){if(!window.pdfjsLib)throw Error('bibliothèque PDF indisponible');
-   const cw=await tget(m.id+'/1/w'),cp=await tget(m.id+'/1/p');
-   if(cw&&cp&&cw.v===1&&cw.n===1){page=1;W=cw.W;H=cw.H;s0=cw.s0;LM=cw.LM;raw=cw.raw;prev=await createImageBitmap(cp);stage.style.width=W+'px';stage.style.height=H+'px';calib()}
-   else{pdf=await pdfjsLib.getDocument({data:await m.blob.arrayBuffer()}).promise;page=Math.min(m.page||1,pdf.numPages);await draw()}}
+   pdf=await pdfjsLib.getDocument({data:await m.blob.arrayBuffer()}).promise;page=Math.min(m.page||1,pdf.numPages);await draw()}
   else{page=1;await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{W=im.naturalWidth;H=im.naturalHeight;imEl=im;T.clear();gen++;LM=0;const pv=Math.min(1,PV/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*pv);c.height=Math.round(H*pv);c.getContext('2d').drawImage(im,0,0,c.width,c.height);prev=c;stage.style.width=W+'px';stage.style.height=H+'px';ok()};im.onerror=ko;im.src=URL.createObjectURL(m.blob)})}
   pins();pts();fit();search();pg();loadOv();loadDr();loadMe();
   say(m.type==='img'?'Image simple : la recherche de mots demande un PDF avec texte (OCR).':words.length?'':'Ce PDF ne contient pas de texte reconnu : passez-le par une OCR pour pouvoir y chercher des mots.');
@@ -183,7 +184,8 @@ async function open(m){cur=m;if(!m.cats)m.cats=[{id:'c0',name:'Général',shape:
 function pg(){$('#pg').hidden=!(pdf&&pdf.numPages>1);$('#pgn').textContent=page+' / '+(pdf?pdf.numPages:1)}
 async function setPage(n){if(!pdf||n<1||n>pdf.numPages)return;page=cur.page=n;save();await draw();pins();pts();fit();search();pg();drRender();meRender()}
 $('#pp').onclick=()=>setPage(page-1);$('#pnx').onclick=()=>setPage(page+1);
-const CAP=8000;
+const SRC_CAP=7000;
+const CAP=SRC_CAP;
 async function capImg(f){try{const b0=await createImageBitmap(f);if(Math.max(b0.width,b0.height)<=CAP){b0.close();return f}const s=CAP/Math.max(b0.width,b0.height),c=document.createElement('canvas');c.width=Math.round(b0.width*s);c.height=Math.round(b0.height*s);c.getContext('2d').drawImage(b0,0,0,c.width,c.height);b0.close();const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));return bl||f}catch(e){return f}}
 $('#f').onchange=async e=>{for(const f0 of e.target.files){const isPdf=f0.type==='application/pdf'||/\.pdf$/i.test(f0.name);say(isPdf?'':'Pr\u00e9paration de l\u2019image\u2026');const f=isPdf?f0:await capImg(f0);const m={id:Date.now()+Math.random().toString(36).slice(2,6),name:f0.name.replace(/\.[^.]+$/,''),type:isPdf?'pdf':'img',blob:f,pins:[],page:1,t:Date.now()};await put(m);maps.push(m);await open(m);warm(m)}e.target.value=''};
 /* pr\u00e9-d\u00e9coupe en arri\u00e8re-plan, par petits blocs, pour que la navigation soit fluide d\u00e8s les premiers d\u00e9placements */
@@ -234,10 +236,10 @@ function lvl(){const L=Math.max(-8,Math.min(LM,Math.ceil(Math.log2(k*(devicePixe
 function paint(){const d=devicePixelRatio||1,w=Math.round(view.clientWidth*d),h=Math.round(view.clientHeight*d);if(bc.width!==w||bc.height!==h){bc.width=w;bc.height=h}const g=bc.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);if(!prev)return;const f=k*d;g.imageSmoothingQuality='high';g.drawImage(prev,tx*d,ty*d,W*f,H*f);const L=lvl();if(L==null)return;
  for(let l=Math.max(-8,L-3);l<=L;l++){const m=2**l,t=TS/m,[a,b,c,e]=vis(l);for(let j=b;j<=e;j++)for(let i=a;i<=c;i++){const key=l+'/'+i+'/'+j,cv=T.get(key);if(!cv)continue;T.delete(key);T.set(key,cv);g.drawImage(cv,(tx+i*t*k)*d,(ty+j*t*k)*d,cv.width/m*f,cv.height/m*f)}}}
 async function mk(L,i,j){const m=2**L,t=TS/m,x0=i*t,y0=j*t,x1=Math.min(W,x0+t),y1=Math.min(H,y0+t),c=document.createElement('canvas');c.width=Math.max(1,Math.ceil((x1-x0)*m));c.height=Math.max(1,Math.ceil((y1-y0)*m));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
- if(cur.type==='pdf'){const p=await needPg();await p.render({canvasContext:g,viewport:p.getViewport({scale:s0*m,offsetX:-x0*m,offsetY:-y0*m})}).promise}else if(imEl){const q=imEl.naturalWidth/W;g.drawImage(imEl,x0*q,y0*q,(x1-x0)*q,(y1-y0)*q,0,0,c.width,c.height)}return c}
+ if(imEl){const q=(imEl.naturalWidth||imEl.width)/W;g.drawImage(imEl,x0*q,y0*q,(x1-x0)*q,(y1-y0)*q,0,0,c.width,c.height)}return c}
 async function needPg(){if(pg0)return pg0;if(!pdf)pdf=await pdfjsLib.getDocument({data:await cur.blob.arrayBuffer()}).promise;pg0=await pdf.getPage(page);return pg0}
 function want(){clearTimeout(wt);wt=setTimeout(pump,P.size?300:100)}
-async function pump(){if(busy||!cur||!prev||(cur.type!=='pdf'&&!imEl))return;if(P.size){want();return}const L=lvl();if(L==null)return;const t=TS/2**L,[a,b,c,e]=vis(L),cx=(a+c)/2,cy=(b+e)/2,miss=[];
+async function pump(){if(busy||!cur||!prev||!imEl)return;if(P.size){want();return}const L=lvl();if(L==null)return;const t=TS/2**L,[a,b,c,e]=vis(L),cx=(a+c)/2,cy=(b+e)/2,miss=[];
  for(let j=b;j<=e;j++)for(let i=a;i<=c;i++)if(i*t<W&&j*t<H&&!T.has(L+'/'+i+'/'+j))miss.push([i,j]);
  if(!miss.length)return;miss.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));
  const[i,j]=miss[0],g=gen,key=L+'/'+i+'/'+j;busy=1;
