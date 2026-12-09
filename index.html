@@ -163,7 +163,33 @@ function listMaps(){const ul=$('#maps');ul.innerHTML='';maps.forEach(m=>{const l
  else{x.dataset.s=1;x.textContent='Sûr ?';t=setTimeout(()=>{delete x.dataset.s;x.textContent='✕'},3000)}});
  li.append(a,x);ul.append(li)})}
 /* ouverture / rendu */
-async function draw(){const p=await pdf.getPage(page),b=p.getViewport({scale:1}),s=Math.min(4,SRC_CAP/b.width,SRC_CAP/b.height),vp=p.getViewport({scale:s});
+/* repère le marqueur SOF d'un JPEG pour lire sa largeur/hauteur réelles sans jamais le décoder en entier */
+function jpegSize(b){let i=2;while(i<b.length-9){if(b[i]!==0xFF){i++;continue}const mk=b[i+1];if(mk>=0xC0&&mk<=0xC3){return{w:(b[i+7]<<8)+b[i+8],h:(b[i+5]<<8)+b[i+6]}}if(mk===0xD8||mk===0x01||(mk>=0xD0&&mk<=0xD9)){i+=2;continue}const L=(b[i+2]<<8)+b[i+3];if(L<2)break;i+=2+L}return null}
+/* contourne le moteur PDF pour les scans : certains PDF contiennent une seule très grande photo que le moteur PDF ne sait pas réduire sans la décoder en entier, ce qui dépasse une limite de Safari ; on va chercher la photo directement dans le fichier et on la redimensionne nous-mêmes, sans jamais passer par cette étape */
+async function extractBigJpeg(blob,cap){try{
+ const buf=await blob.arrayBuffer(),bytes=new Uint8Array(buf),latin1=new TextDecoder('latin1').decode(bytes);
+ const re=/(\d+)\s+\d+\s+obj([\s\S]{0,400}?)stream\r?\n/g;let m,best=null;
+ while((m=re.exec(latin1))){const dict=m[2];if(/\/Subtype\s*\/Image/.test(dict)&&/DCTDecode/.test(dict)){const lm=dict.match(/\/Length\s+(\d+)/);if(lm){const len=parseInt(lm[1],10),start=m.index+m[0].length;if(!best||len>best.len)best={start,len}}}}
+ if(!best)return null;
+ const data=bytes.subarray(best.start,best.start+best.len);
+ if(data[0]!==0xFF||data[1]!==0xD8)return null;
+ const dims=jpegSize(data);if(!dims)return null;
+ const s=Math.min(1,cap/Math.max(dims.w,dims.h)),W2=Math.round(dims.w*s),H2=Math.round(dims.h*s),srcBlob=new Blob([data],{type:'image/jpeg'});
+ let bmp;try{bmp=await createImageBitmap(srcBlob,{resizeWidth:W2,resizeHeight:H2,resizeQuality:'medium'})}catch(e){return null}
+ const c=document.createElement('canvas');c.width=Math.min(W2,bmp.width);c.height=Math.min(H2,bmp.height);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close();
+ const outBlob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(!outBlob)return null;
+ const img=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=URL.createObjectURL(outBlob)});
+ return{img,w:dims.w,h:dims.h}}catch(e){return null}}
+async function draw(){const p=await pdf.getPage(page),b=p.getViewport({scale:1});
+ const fast=page===1?await extractBigJpeg(cur.blob,SRC_CAP):null;
+ let s,vp;
+ if(fast){s=fast.img.naturalWidth/b.width;vp=p.getViewport({scale:s});W=fast.img.naturalWidth;H=fast.img.naturalHeight;imEl=fast.img;pg0=null;
+  const pv=Math.min(1,PV/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*pv);c.height=Math.round(H*pv);c.getContext('2d').drawImage(fast.img,0,0,c.width,c.height);prev=c;
+  T.clear();gen++;s0=1;LM=0;paint();stage.style.width=W+'px';stage.style.height=H+'px';
+  const t=await p.getTextContent();
+  raw=t.items.filter(i=>i.str&&i.str.trim()).map(i=>{const m=pdfjsLib.Util.transform(vp.transform,i.transform),h=Math.hypot(m[2],m[3]);return{s:i.str,n:norm(i.str),x:m[4]/W,y:(m[5]-h)/H,w:i.width*s/W,h:h/H}});calib();
+  if(pdf.numPages===1&&cur)c.toBlob(bl=>{if(bl){tput(cur.id+'/1/p',bl);tput(cur.id+'/1/w',{v:1,n:1,W,H,s0,LM,raw})}},'image/jpeg',.9);return}
+ s=Math.min(4,SRC_CAP/b.width,SRC_CAP/b.height);vp=p.getViewport({scale:s});
  W=Math.round(vp.width);H=Math.round(vp.height);
  const full=document.createElement('canvas');full.width=W;full.height=H;const gf=full.getContext('2d');gf.fillStyle='#fff';gf.fillRect(0,0,W,H);
  await p.render({canvasContext:gf,viewport:vp}).promise;
@@ -171,7 +197,7 @@ async function draw(){const p=await pdf.getPage(page),b=p.getViewport({scale:1})
  prev=c;imEl=full;pg0=null;T.clear();gen++;s0=1;LM=0;paint();stage.style.width=W+'px';stage.style.height=H+'px';
  const t=await p.getTextContent();
  raw=t.items.filter(i=>i.str&&i.str.trim()).map(i=>{const m=pdfjsLib.Util.transform(vp.transform,i.transform),h=Math.hypot(m[2],m[3]);return{s:i.str,n:norm(i.str),x:m[4]/W,y:(m[5]-h)/H,w:i.width*s/W,h:h/H}});calib();
- if(pdf.numPages===1&&cur)c.toBlob(b=>{if(b){tput(cur.id+'/1/p',b);tput(cur.id+'/1/w',{v:1,n:1,W,H,s0,LM,raw})}},'image/jpeg',.9)}
+ if(pdf.numPages===1&&cur)c.toBlob(bl=>{if(bl){tput(cur.id+'/1/p',bl);tput(cur.id+'/1/w',{v:1,n:1,W,H,s0,LM,raw})}},'image/jpeg',.9)}
 async function open(m){cur=m;if(!m.cats)m.cats=[{id:'c0',name:'Général',shape:'circle',color:PAL[0]}];ac=m.cats[0].id;catList();pdf=null;pg0=null;ovSrcEl=null;ovClear();imEl=null;prev=null;T.clear();gen++;paint();dsvg=null;DR={vis:true,s:[]};cs=null;ME=null;meEl=null;plm=false;cal=false;words=[];raw=[];stage.innerHTML='';$('#empty').hidden=true;say('Chargement…');listMaps();
  try{
   if(m.type==='pdf'){if(!window.pdfjsLib)throw Error('bibliothèque PDF indisponible');
@@ -254,7 +280,7 @@ $('#odl').onclick=()=>{const b=$('#odl');if(b.dataset.s){delete b.dataset.s;b.te
 /* affichage par tuiles : aperçu immédiat, puis détails chargés progressivement */
 function vis(l){const t=TS/2**l,x0=Math.max(0,-tx/k),y0=Math.max(0,-ty/k),x1=Math.min(W,(view.clientWidth-tx)/k),y1=Math.min(H,(view.clientHeight-ty)/k),a=Math.floor(x0/t),b=Math.floor(y0/t);return[a,b,Math.max(a,Math.floor((x1-1e-6)/t)),Math.max(b,Math.floor((y1-1e-6)/t))]}
 function lvl(){const L=Math.max(-8,Math.min(LM,Math.ceil(Math.log2(k*(devicePixelRatio||1))-.4)));return 2**L*Math.max(W,H)<=PV*1.25?null:L}
-function paint(){const d=devicePixelRatio||1,w=Math.round(view.clientWidth*d),h=Math.round(view.clientHeight*d);if(bc.width!==w||bc.height!==h){bc.width=w;bc.height=h}const g=bc.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);if(!prev)return;const f=k*d;g.imageSmoothingQuality='high';g.drawImage(prev,tx*d,ty*d,W*f,H*f);const L=lvl();if(L==null)return;
+function paint(){const d=devicePixelRatio||1,w=Math.round(view.clientWidth*d),h=Math.round(view.clientHeight*d);if(bc.width!==w||bc.height!==h){bc.width=w;bc.height=h}const g=bc.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);if(!prev)return;const f=k*d;g.imageSmoothingQuality='high';g.drawImage(prev,tx*d,ty*d,W*f,H*f);const L=lvl();if(L==null){paintOv(g,d);return}
  for(let l=Math.max(-8,L-3);l<=L;l++){const m=2**l,t=TS/m,[a,b,c,e]=vis(l);for(let j=b;j<=e;j++)for(let i=a;i<=c;i++){const key=l+'/'+i+'/'+j,cv=T.get(key);if(!cv)continue;T.delete(key);T.set(key,cv);g.drawImage(cv,(tx+i*t*k)*d,(ty+j*t*k)*d,cv.width/m*f,cv.height/m*f)}}
  paintOv(g,d)}
 async function mk(L,i,j){const m=2**L,t=TS/m,x0=i*t,y0=j*t,x1=Math.min(W,x0+t),y1=Math.min(H,y0+t),c=document.createElement('canvas');c.width=Math.max(1,Math.ceil((x1-x0)*m));c.height=Math.max(1,Math.ceil((y1-y0)*m));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
@@ -315,7 +341,7 @@ $('#addc').onclick=()=>{if(!cur)return;const n=cur.cats.length;cur.cats.push({id
 $('#ts').oninput=()=>{const v=parseFloat($('#ts').value);if(v>0&&cur){cur.ts=v;save();calib();search()}};
 $('#tsa').onclick=()=>{if(cur){delete cur.ts;save();calib(true);search()}};
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&res.length)go((ri+1)%res.length)};
-(async()=>{db=await idb();maps=(await all()).sort((a,b)=>a.t-b.t);listMaps();pts();if(maps.length)open(maps[maps.length-1])})();
+(async()=>{db=await idb();maps=(await all()).sort((a,b)=>a.t-b.t);listMaps();pts();})();
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
