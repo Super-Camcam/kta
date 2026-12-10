@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Mes cartes</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#c2410c">
@@ -46,13 +46,33 @@ main{flex:1;position:relative;overflow:hidden;min-width:0}
 .pin b{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:var(--ac);border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px #0006;cursor:pointer}
 .pin span{position:absolute;left:12px;top:-12px;white-space:nowrap;background:var(--pn);color:var(--tx);padding:2px 6px;border-radius:6px;font-size:12px;box-shadow:0 1px 4px #0004;pointer-events:none}
 .hit{position:absolute;z-index:3;background:#facc1599;box-shadow:0 0 0 calc(4px*var(--inv,1)) #eab308;border-radius:2px;pointer-events:none}
-@media (max-width:720px){#app{flex-direction:column}main{order:1;flex:none;height:58%}aside{order:2;width:auto;flex:1;border-right:0;border-top:1px solid var(--bd)}}
+#sh{display:none}
+#toast{display:none;position:fixed;left:50%;bottom:calc(var(--pk,60px) + 10px);transform:translateX(-50%);background:#000d;color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;z-index:30;max-width:88%;text-align:center;pointer-events:none}
+#diag{opacity:.6;font-size:11px}
+@media (max-width:720px){
+html,body{overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea{font-size:16px!important}
+:root{--pk:calc(52px + env(safe-area-inset-bottom,0px))}
+#app{display:block;position:fixed;inset:0;overflow:hidden}
+main{position:absolute;inset:0}
+aside{position:absolute;left:0;right:0;bottom:0;width:auto;height:88%;border-right:0;border-top:1px solid var(--bd);border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0003;display:flex;flex-direction:column;overflow:hidden;padding:0;z-index:20;transform:translateY(var(--sy,calc(100% - var(--pk))));transition:transform .25s ease}
+aside.drag{transition:none}
+#sh{display:flex;flex-direction:column;align-items:center;height:52px;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#sh .gr{width:40px;height:5px;border-radius:3px;background:var(--bd);margin:8px 0 6px}
+#sh .tt{font-weight:600;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+aside h1{display:none}
+#tb{gap:4px;top:calc(6px + env(safe-area-inset-top,0px));left:6px;right:6px}
+#tb button{font-size:0;padding:5px 8px;line-height:1}
+#tb button::first-letter{font-size:17px}
+#tb #mc{font-size:12px}
+#tb #mc::first-letter{font-size:12px}
+}
 </style></head><body>
 <div id="app">
 <aside>
+<div id="sh"><div class="gr"></div><div class="tt">🗺️ <span id="stt">Mes cartes</span></div></div><div id="sbody">
 <h1>🗺️ Mes cartes</h1>
-<label class="b" for="f">＋ Ajouter une carte</label><input id="f" type="file" accept="application/pdf,image/*" multiple hidden>
-<p class="mu">PDF (avec texte, pour la recherche) ou image.</p>
 <ul id="maps"></ul>
 <p id="msg" class="mu"></p>
 <h2>Recherche</h2>
@@ -71,17 +91,22 @@ main{flex:1;position:relative;overflow:hidden;min-width:0}
 <ul id="cats"></ul><button id="addc" style="margin:6px 12px">＋ Catégorie</button>
 <h2>Points de cette carte (<span id="pn">0</span>)</h2>
 <ul id="pts"></ul>
-</aside>
+<h2>Ajouter une carte</h2>
+<label class="b" for="f">＋ Ajouter une carte</label><input id="f" type="file" accept="application/pdf,image/*" multiple hidden>
+<p class="mu">PDF (avec texte pour la recherche) ou image. Sur téléphone, évitez les très gros fichiers (risque de plantage).</p>
+<p id="diag" class="mu"></p>
+</div></aside>
 <main>
 <div id="view"><canvas id="bc"></canvas><div id="stage"></div></div>
 <div id="tb">
 <button id="add">📍 Ajouter un point</button><button id="ovb">🗺️ Ajouter un calque</button><button id="ova" hidden>✥ Caler</button><input id="fo" type="file" accept="application/pdf,image/*" hidden><button id="dw">✏️ Dessiner</button><span id="dt" hidden style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="dc" type="color" value="#e11d48" style="width:34px;height:30px;padding:0;border:1px solid var(--bd);border-radius:6px;background:none" aria-label="Couleur"><input id="dwid" type="range" min="1" max="12" value="3" style="width:70px" aria-label="Épaisseur"><button id="de">🧽 Gomme</button><button id="du" aria-label="Annuler le dernier tracé">↶</button><button id="dv">👁️ Masquer</button><button id="dx">🗑️ Tout effacer</button></span>
-<button id="zi" aria-label="Zoom avant">＋</button><button id="zo" aria-label="Zoom arrière">－</button><button id="ft" aria-label="Ajuster">⤢</button>
+<button id="zi" aria-label="Zoom avant">+</button><button id="zo" aria-label="Zoom arrière">−</button><button id="ft" aria-label="Ajuster">⤢</button>
 <button id="mb">🧭 Me placer</button><span id="mgp" hidden style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button id="mc">Caler le nord</button><label class="mu" title="Angle du nord par rapport au haut de la carte" style="margin:0;background:var(--pn);padding:3px 6px;border-radius:6px;box-shadow:0 1px 4px #0003">Nord <input id="mo" type="number" step="1" style="width:52px;font:inherit;color:inherit;background:transparent;border:1px solid var(--bd);border-radius:6px">°</label><button id="mx" aria-label="Retirer ma position">✕</button><span id="mh" class="mu" style="margin:0;background:var(--pn);padding:3px 6px;border-radius:6px"></span></span><span id="pg" hidden><button id="pp">‹</button> <span id="pgn"></span> <button id="pnx">›</button></span>
 </div>
 <div id="empty">Ajoutez une carte (PDF ou image) pour commencer.</div>
 </main>
 </div>
+<div id="toast"></div><div id="sab" style="position:fixed;left:0;bottom:0;height:env(safe-area-inset-bottom,0px);width:1px;visibility:hidden;pointer-events:none"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script>
@@ -89,7 +114,7 @@ const $=s=>document.querySelector(s),norm=s=>s.normalize('NFD').replace(/[\u0300
 const view=$('#view'),stage=$('#stage'),bc=$('#bc');
 let maps=[],cur=null,pdf=null,page=1,W=1,H=1,k=1,tx=0,ty=0,add=false,words=[],res=[],ri=-1,db=null,mem=new Map(),tm;
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const say=t=>$('#msg').textContent=t||'';
+let tt;const say=t=>{$('#msg').textContent=t||'';const o=$('#toast');clearTimeout(tt);if(t&&matchMedia('(max-width:720px)').matches&&!(window.sheetSt&&sheetSt()<2)){o.textContent=t;o.style.display='block';tt=setTimeout(()=>o.style.display='none',5000)}else o.style.display='none'};
 const btn=(t,l,f)=>{const b=document.createElement('button');b.textContent=t;b.title=l;b.setAttribute('aria-label',l);b.onclick=f;return b};
 /* stockage local (IndexedDB) */
 const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
@@ -104,7 +129,7 @@ const tdel=id=>{if(db)try{db.transaction('tiles','readwrite').objectStore('tiles
 const save=()=>{clearTimeout(tm);tm=setTimeout(()=>cur&&put(cur),300)};
 /* vue : zoom / déplacement */
 let raf=0,lk=0;const apply=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;stage.style.transform=`translate(${tx}px,${ty}px) scale(${k})`;if(k!==lk){lk=k;stage.style.setProperty('--inv',1/k)}paint()});want()};
-let pg0=null,s0=1,rt,st,raw=[],ov=null,ac='c0',qt,aln=false,pa=0,prev=null,imEl=null,T=new Map(),gen=0,busy=0,wt,LM=0;const PV=2048,TS=512;
+let pg0=null,s0=1,rt,st,raw=[],ov=null,ac='c0',qt,aln=false,pa=0,prev=null,imEl=null,T=new Map(),gen=0,busy=0,wt,LM=0;const PV=2048;const tileSize=()=>cur&&cur.type==='tiles'?4096:512;
 const SH={circle:'<circle r="8"/>',square:'<rect x="-8" y="-8" width="16" height="16" rx="2"/>',triangle:'<path d="M0-9L9 7H-9Z"/>',diamond:'<path d="M0-10L9 0 0 10-9 0Z"/>',heart:'<path d="M0 8C-10 1-9-8-4-8-2-8 0-6 0-4 0-6 2-8 4-8 9-8 10 1 0 8Z"/>',star:'<path d="M0-10L2.35-3.24 9.5-3.1 3.8 1.24 5.9 8.1 0 4-5.9 8.1-3.8 1.24-9.5-3.1-2.35-3.24Z"/>'};
 const SN={circle:'● Rond',square:'■ Carré',triangle:'▲ Triangle',diamond:'◆ Losange',heart:'♥ Cœur',star:'★ Étoile'},PAL=['#c2410c','#2563eb','#16a34a','#9333ea','#db2777','#ca8a04'];
 const IN='font:inherit;color:inherit;background:var(--pn);border:1px solid var(--bd);border-radius:6px;padding:3px 5px;min-width:0';
@@ -131,7 +156,7 @@ async function doSharp(){if(!pdf||!pg0)return;if(P.size){sharp();return}const dp
  if(mp!==page||p!==pg0)return;const o=stage.querySelector('.sh');if(o)o.remove();stage.insertBefore(c,stage.children[1]||null);ov={f,x0,y0,x1,y1,p:page}}
 function fit(){k=Math.min(view.clientWidth/W,view.clientHeight/H)*.96;tx=(view.clientWidth-W*k)/2;ty=(view.clientHeight-H*k)/2;apply()}
 function zoomAt(f,cx,cy){const n=Math.max(.02,Math.min(14,k*f));tx=cx-(cx-tx)*n/k;ty=cy-(cy-ty)*n/k;k=n;apply()}
-function fly(x,y,z){k=Math.min(14,z);tx=view.clientWidth/2-x*W*k;ty=view.clientHeight/2-y*H*k;stage.style.transition='transform .4s';apply();setTimeout(()=>stage.style.transition='',450)}
+function fly(x,y,z){if(window.sheetTo)sheetTo(2);k=Math.min(14,z);tx=view.clientWidth/2-x*W*k;ty=view.clientHeight/2-y*H*k;stage.style.transition='transform .4s';apply();setTimeout(()=>stage.style.transition='',450)}
 view.addEventListener('wheel',e=>{e.preventDefault();const r=view.getBoundingClientRect(),cx=e.clientX-r.left,cy=e.clientY-r.top;if(aln&&cur&&cur.lay){if(e.shiftKey)pinchOv(1,-(e.deltaY||e.deltaX)*.0006,cx,cy);else pinchOv(Math.exp(-e.deltaY*.0015),0,cx,cy)}else zoomAt(Math.exp(-e.deltaY*.0015),cx,cy)},{passive:false});
 const P=new Map();let dragged=0,pd=0;
 const pts2=()=>[...P.values()],dist=()=>{const[a,b]=pts2();return Math.hypot(a[0]-b[0],a[1]-b[1])};
@@ -198,9 +223,10 @@ async function draw(){const p=await pdf.getPage(page),b=p.getViewport({scale:1})
  const t=await p.getTextContent();
  raw=t.items.filter(i=>i.str&&i.str.trim()).map(i=>{const m=pdfjsLib.Util.transform(vp.transform,i.transform),h=Math.hypot(m[2],m[3]);return{s:i.str,n:norm(i.str),x:m[4]/W,y:(m[5]-h)/H,w:i.width*s/W,h:h/H}});calib();
  if(pdf.numPages===1&&cur)c.toBlob(bl=>{if(bl){tput(cur.id+'/1/p',bl);tput(cur.id+'/1/w',{v:1,n:1,W,H,s0,LM,raw})}},'image/jpeg',.9)}
-async function open(m){cur=m;if(!m.cats)m.cats=[{id:'c0',name:'Général',shape:'circle',color:PAL[0]}];ac=m.cats[0].id;catList();pdf=null;pg0=null;ovSrcEl=null;ovClear();imEl=null;prev=null;T.clear();gen++;paint();dsvg=null;DR={vis:true,s:[]};cs=null;ME=null;meEl=null;plm=false;cal=false;words=[];raw=[];stage.innerHTML='';$('#empty').hidden=true;say('Chargement…');listMaps();
+async function open(m){cur=m;if(!m.cats)m.cats=[{id:'c0',name:'Général',shape:'circle',color:PAL[0]}];ac=m.cats[0].id;catList();pdf=null;pg0=null;ovSrcEl=null;ovClear();imEl=null;prev=null;T.clear();gen++;paint();dsvg=null;DR={vis:true,s:[]};cs=null;ME=null;meEl=null;plm=false;cal=false;words=[];raw=[];stage.innerHTML='';$('#empty').hidden=true;say('Chargement…');listMaps();$('#stt').textContent=m.name;
  try{
-  if(m.type==='pdf'){if(!window.pdfjsLib)throw Error('bibliothèque PDF indisponible');
+  if(m.type==='tiles'){page=1;W=m.W;H=m.H;s0=1;LM=0;imEl=null;T.clear();gen++;prev=await createImageBitmap(await(await fetch(m.src+'p.jpg')).blob());stage.style.width=W+'px';stage.style.height=H+'px';raw=await(await fetch(m.src+'w.json')).json();calib();paint();if(!m.lay&&m.ovl)m.lay={src:m.ovl,type:'img',cx:.5,cy:.5,w:1,r:0,op:.5,vis:false};await loadOv()}
+  else if(m.type==='pdf'){if(!window.pdfjsLib)throw Error('bibliothèque PDF indisponible');
    pdf=await pdfjsLib.getDocument({data:await m.blob.arrayBuffer()}).promise;page=Math.min(m.page||1,pdf.numPages);await draw()}
   else{page=1;await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{W=im.naturalWidth;H=im.naturalHeight;imEl=im;T.clear();gen++;LM=0;const pv=Math.min(1,PV/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*pv);c.height=Math.round(H*pv);c.getContext('2d').drawImage(im,0,0,c.width,c.height);prev=c;stage.style.width=W+'px';stage.style.height=H+'px';ok()};im.onerror=ko;im.src=URL.createObjectURL(m.blob)})}
   pins();pts();fit();search();pg();loadOv();loadDr();loadMe();
@@ -217,7 +243,7 @@ async function capImg(f){try{const dims=await createImageBitmap(f);const w0=dims
  const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));return bl||f}catch(e){return f}}
 $('#f').onchange=async e=>{for(const f0 of e.target.files){const isPdf=f0.type==='application/pdf'||/\.pdf$/i.test(f0.name);say(isPdf?'':'Pr\u00e9paration de l\u2019image\u2026');const f=isPdf?f0:await capImg(f0);const m={id:Date.now()+Math.random().toString(36).slice(2,6),name:f0.name.replace(/\.[^.]+$/,''),type:isPdf?'pdf':'img',blob:f,pins:[],page:1,t:Date.now()};await put(m);maps.push(m);await open(m);warm(m)}e.target.value=''};
 /* pr\u00e9-d\u00e9coupe en arri\u00e8re-plan, par petits blocs, pour que la navigation soit fluide d\u00e8s les premiers d\u00e9placements */
-async function warm(m){if(m.type==='tiles')return;await new Promise(r=>setTimeout(r,400));const L=-1,mlv=2**L,t=TS/mlv,cols=Math.ceil(W/t),rows=Math.ceil(H/t);
+async function warm(m){if(m.type==='tiles')return;await new Promise(r=>setTimeout(r,400));const L=-1,mlv=2**L,t=tileSize()/mlv,cols=Math.ceil(W/t),rows=Math.ceil(H/t);
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){if(cur!==m)return;const key=L+'/'+i+'/'+j;if(T.has(key))continue;const ck=m.id+'/'+(m.type==='pdf'?page:1)+'/t1k/'+key;try{if(await tget(ck))continue}catch(e){}
   try{const cv=await mk(L,i,j);cv.toBlob(b=>{if(b)tput(ck,b)},'image/jpeg',.85);if(cur===m&&gen===gen){T.set(key,cv);ev();paint()}}catch(e){}
   await new Promise(r=>setTimeout(r,40))}}
@@ -267,10 +293,10 @@ async function ovPump(){if(oBusy||!ovSrcEl)return;const bx=ovBox();if(!bx)return
 async function loadOv(){ovSrcEl=null;ovClear();const L=cur&&cur.lay;if(!L){ovSetUI();paint();return}
  try{if(L.type==='pdf'){if(!window.pdfjsLib)throw Error('bibliothèque PDF indisponible');const d=await pdfjsLib.getDocument({data:await L.blob.arrayBuffer()}).promise,p=await d.getPage(1),b=p.getViewport({scale:1}),s=Math.min(4,SRC_CAP/b.width,SRC_CAP/b.height),vp=p.getViewport({scale:s});
   const el=document.createElement('canvas');el.width=Math.round(vp.width);el.height=Math.round(vp.height);const gg=el.getContext('2d');gg.fillStyle='#fff';gg.fillRect(0,0,el.width,el.height);await p.render({canvasContext:gg,viewport:vp}).promise;ovSrcEl=el;ovW=el.width;ovH=el.height}
- else{const im=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=URL.createObjectURL(L.blob)});ovSrcEl=im;ovW=im.naturalWidth;ovH=im.naturalHeight}
+ else{const im=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=L.src||URL.createObjectURL(L.blob)});ovSrcEl=im;ovW=im.naturalWidth;ovH=im.naturalHeight}
  if(cur.lay!==L)return}catch(e){say('Impossible d’afficher le calque ('+(e.message||e)+').')}
  ovSetUI();paint();ovWant()}
-$('#ovb').onclick=()=>{if(!cur)return;if(!cur.lay)$('#fo').click();else{cur.lay.vis=cur.lay.vis===false;save();ovSetUI();paint()}};
+$('#ovb').onclick=()=>{if(!cur)return;if(!cur.lay)$('#fo').click();else{cur.lay.vis=cur.lay.vis===false;save();ovSetUI();paint();ovWant()}};
 $('#fo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;say('Chargement du calque…');cur.lay={blob:f,type:(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?'pdf':'img',name:f.name,cx:.5,cy:.5,w:1,r:0,op:.5,vis:true};save();await loadOv();if(ovSrcEl)toggleAln(true)};
 $('#ova').onclick=()=>toggleAln(!aln);
 $('#oop').oninput=()=>{const L=cur&&cur.lay;if(L){L.op=$('#oop').value/100;paint();save()}};
@@ -278,16 +304,17 @@ $('#orot').oninput=()=>{const L=cur&&cur.lay;if(L){L.r=+$('#orot').value;paint()
 $('#ors').onclick=()=>{const L=cur&&cur.lay;if(L){L.cx=.5;L.cy=.5;L.w=1;L.r=0;paint();save()}};
 $('#odl').onclick=()=>{const b=$('#odl');if(b.dataset.s){delete b.dataset.s;b.textContent='✕ Retirer';delete cur.lay;ovSrcEl=null;ovClear();save();ovSetUI();paint()}else{b.dataset.s=1;b.textContent='Sûr ?';setTimeout(()=>{delete b.dataset.s;b.textContent='✕ Retirer'},3000)}};
 /* affichage par tuiles : aperçu immédiat, puis détails chargés progressivement */
-function vis(l){const t=TS/2**l,x0=Math.max(0,-tx/k),y0=Math.max(0,-ty/k),x1=Math.min(W,(view.clientWidth-tx)/k),y1=Math.min(H,(view.clientHeight-ty)/k),a=Math.floor(x0/t),b=Math.floor(y0/t);return[a,b,Math.max(a,Math.floor((x1-1e-6)/t)),Math.max(b,Math.floor((y1-1e-6)/t))]}
+function vis(l){const t=tileSize()/2**l,x0=Math.max(0,-tx/k),y0=Math.max(0,-ty/k),x1=Math.min(W,(view.clientWidth-tx)/k),y1=Math.min(H,(view.clientHeight-ty)/k),a=Math.floor(x0/t),b=Math.floor(y0/t);return[a,b,Math.max(a,Math.floor((x1-1e-6)/t)),Math.max(b,Math.floor((y1-1e-6)/t))]}
 function lvl(){const L=Math.max(-8,Math.min(LM,Math.ceil(Math.log2(k*(devicePixelRatio||1))-.4)));return 2**L*Math.max(W,H)<=PV*1.25?null:L}
 function paint(){const d=devicePixelRatio||1,w=Math.round(view.clientWidth*d),h=Math.round(view.clientHeight*d);if(bc.width!==w||bc.height!==h){bc.width=w;bc.height=h}const g=bc.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);if(!prev)return;const f=k*d;g.imageSmoothingQuality='high';g.drawImage(prev,tx*d,ty*d,W*f,H*f);const L=lvl();if(L==null){paintOv(g,d);return}
- for(let l=Math.max(-8,L-3);l<=L;l++){const m=2**l,t=TS/m,[a,b,c,e]=vis(l);for(let j=b;j<=e;j++)for(let i=a;i<=c;i++){const key=l+'/'+i+'/'+j,cv=T.get(key);if(!cv)continue;T.delete(key);T.set(key,cv);g.drawImage(cv,(tx+i*t*k)*d,(ty+j*t*k)*d,cv.width/m*f,cv.height/m*f)}}
+ for(let l=Math.max(-8,L-3);l<=L;l++){const m=2**l,t=tileSize()/m,[a,b,c,e]=vis(l);for(let j=b;j<=e;j++)for(let i=a;i<=c;i++){const key=l+'/'+i+'/'+j,cv=T.get(key);if(!cv)continue;T.delete(key);T.set(key,cv);g.drawImage(cv,(tx+i*t*k)*d,(ty+j*t*k)*d,cv.width/m*f,cv.height/m*f)}}
  paintOv(g,d)}
-async function mk(L,i,j){const m=2**L,t=TS/m,x0=i*t,y0=j*t,x1=Math.min(W,x0+t),y1=Math.min(H,y0+t),c=document.createElement('canvas');c.width=Math.max(1,Math.ceil((x1-x0)*m));c.height=Math.max(1,Math.ceil((y1-y0)*m));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+async function mk(L,i,j){if(cur.type==='tiles'){const r=await fetch(cur.src+L+'/'+i+'_'+j+'.jpg');if(!r.ok)throw Error('tuile');return createImageBitmap(await r.blob())}
+ const m=2**L,t=tileSize()/m,x0=i*t,y0=j*t,x1=Math.min(W,x0+t),y1=Math.min(H,y0+t),c=document.createElement('canvas');c.width=Math.max(1,Math.ceil((x1-x0)*m));c.height=Math.max(1,Math.ceil((y1-y0)*m));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
  if(imEl){const q=(imEl.naturalWidth||imEl.width)/W;g.drawImage(imEl,x0*q,y0*q,(x1-x0)*q,(y1-y0)*q,0,0,c.width,c.height)}return c}
 async function needPg(){if(pg0)return pg0;if(!pdf)pdf=await pdfjsLib.getDocument({data:await cur.blob.arrayBuffer()}).promise;pg0=await pdf.getPage(page);return pg0}
 function want(){clearTimeout(wt);wt=setTimeout(pump,P.size?300:100)}
-async function pump(){if(busy||!cur||!prev||!imEl)return;if(P.size){want();return}const L=lvl();if(L==null)return;const t=TS/2**L,[a,b,c,e]=vis(L),cx=(a+c)/2,cy=(b+e)/2,miss=[];
+async function pump(){if(busy||!cur||!prev||(cur.type!=='tiles'&&!imEl))return;if(P.size){want();return}const L=lvl();if(L==null)return;const t=tileSize()/2**L,[a,b,c,e]=vis(L),cx=(a+c)/2,cy=(b+e)/2,miss=[];
  for(let j=b;j<=e;j++)for(let i=a;i<=c;i++)if(i*t<W&&j*t<H&&!T.has(L+'/'+i+'/'+j))miss.push([i,j]);
  if(!miss.length)return;miss.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));
  const[i,j]=miss[0],g=gen,key=L+'/'+i+'/'+j;busy=1;
@@ -341,8 +368,26 @@ $('#addc').onclick=()=>{if(!cur)return;const n=cur.cats.length;cur.cats.push({id
 $('#ts').oninput=()=>{const v=parseFloat($('#ts').value);if(v>0&&cur){cur.ts=v;save();calib();search()}};
 $('#tsa').onclick=()=>{if(cur){delete cur.ts;save();calib(true);search()}};
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&res.length)go((ri+1)%res.length)};
-(async()=>{db=await idb();maps=(await all()).sort((a,b)=>a.t-b.t);listMaps();pts();})();
+(async()=>{db=await idb();maps=(await all()).sort((a,b)=>a.t-b.t);
+ try{const r=await fetch('maps/index.json');if(r.ok)for(const e of await r.json()){const x=maps.find(q=>q.id===e.id);if(x){x.src=e.src;x.ovl=e.ovl;x.W=e.W;x.H=e.H}else{const m={id:e.id,name:e.name,type:'tiles',src:e.src,ovl:e.ovl,W:e.W,H:e.H,pins:[],page:1,t:0,cats:[{id:'c0',name:'Général',shape:'circle',color:PAL[0]}]};await put(m);maps.push(m)}}}catch(x){}
+ listMaps();pts();})();
 
+/* panneau coulissant (mobile) : glisser la poignée vers le haut pour ouvrir, vers le bas pour fermer */
+(()=>{const mq=matchMedia('(max-width:720px)'),A=$('#app'),a=document.querySelector('aside'),hd2=$('#sh');let st=2,ty=0,y0=0,t0=0,mv=0,vy=0,lt=0,ly=0,dr=false;
+const pk=()=>hd2.offsetHeight+$('#sab').offsetHeight,sn=()=>{const Hh=a.offsetHeight;return[0,Math.max(0,Hh-A.clientHeight*.42),Hh-pk()]};
+function snap(i){st=i;ty=sn()[i];a.classList.remove('drag');if(!mq.matches||i==2)a.style.removeProperty('--sy');else a.style.setProperty('--sy',ty+'px')}
+window.sheetTo=i=>{if(mq.matches)snap(i)};window.sheetSt=()=>mq.matches?st:2;
+hd2.onpointerdown=e=>{if(!mq.matches)return;dr=true;y0=e.clientY;t0=sn()[st];mv=0;vy=0;lt=e.timeStamp;ly=e.clientY;a.classList.add('drag');hd2.setPointerCapture(e.pointerId)};
+hd2.onpointermove=e=>{if(!dr)return;const dy=e.clientY-y0;mv=Math.max(mv,Math.abs(dy));ty=Math.min(sn()[2],Math.max(0,t0+dy));a.style.setProperty('--sy',ty+'px');const dt=e.timeStamp-lt;if(dt>0){vy=(e.clientY-ly)/dt;lt=e.timeStamp;ly=e.clientY}};
+hd2.onpointerup=hd2.onpointercancel=()=>{if(!dr)return;dr=false;if(mv<6){snap(st==2?1:2);return}const s=sn(),p=ty+vy*180;let i=0,b=1e9;s.forEach((v,j)=>{const d=Math.abs(v-p);if(d<b){b=d;i=j}});snap(i)};
+$('#q').addEventListener('focus',()=>{if(mq.matches&&st==2)snap(1)});
+addEventListener('resize',()=>snap(st));})();
+/* l'interface suit exactement la zone visible (zoom, décalage, clavier) et le défilement de la page est verrouillé */
+(()=>{const A=$('#app'),vv=window.visualViewport,mq=matchMedia('(max-width:720px)'),d=$('#diag');
+function f(){if(vv&&mq.matches){A.style.cssText='left:'+vv.offsetLeft+'px;top:'+vv.offsetTop+'px;width:'+vv.width+'px;height:'+vv.height+'px;right:auto;bottom:auto';if(window.sheetTo)sheetTo(sheetSt())}else A.style.cssText='';
+ if(d)d.textContent='Affichage : '+innerWidth+'×'+innerHeight+(vv?' · zone visible '+Math.round(vv.width)+'×'+Math.round(vv.height)+' · zoom '+vv.scale.toFixed(2):'')}
+if(vv){vv.addEventListener('resize',f);vv.addEventListener('scroll',f)}
+addEventListener('resize',f);addEventListener('orientationchange',f);addEventListener('scroll',()=>{if(mq.matches&&(scrollX||scrollY))scrollTo(0,0);f()});f()})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script></body></html>
