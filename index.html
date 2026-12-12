@@ -130,6 +130,9 @@ const save=()=>{clearTimeout(tm);tm=setTimeout(()=>cur&&put(cur),300)};
 /* vue : zoom / déplacement */
 let raf=0,lk=0;const apply=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;stage.style.transform=`translate(${tx}px,${ty}px) scale(${k})`;if(k!==lk){lk=k;stage.style.setProperty('--inv',1/k)}paint()});want()};
 let pg0=null,s0=1,rt,st,raw=[],ov=null,ac='c0',qt,aln=false,pa=0,prev=null,imEl=null,T=new Map(),gen=0,busy=0,wt,LM=0;const PV=2048;const tileSize=()=>cur&&cur.type==='tiles'?4096:512;
+const MOB=/iPhone|iPad|Android|Mobi/i.test(navigator.userAgent),MAXT=MOB?16:40;
+function rel(v){if(v&&v.close)v.close();else if(v){v.width=v.height=0}}
+function ev(){while(T.size>MAXT){const k0=T.keys().next().value;rel(T.get(k0));T.delete(k0)}}
 const SH={circle:'<circle r="8"/>',square:'<rect x="-8" y="-8" width="16" height="16" rx="2"/>',triangle:'<path d="M0-9L9 7H-9Z"/>',diamond:'<path d="M0-10L9 0 0 10-9 0Z"/>',heart:'<path d="M0 8C-10 1-9-8-4-8-2-8 0-6 0-4 0-6 2-8 4-8 9-8 10 1 0 8Z"/>',star:'<path d="M0-10L2.35-3.24 9.5-3.1 3.8 1.24 5.9 8.1 0 4-5.9 8.1-3.8 1.24-9.5-3.1-2.35-3.24Z"/>'};
 const SN={circle:'● Rond',square:'■ Carré',triangle:'▲ Triangle',diamond:'◆ Losange',heart:'♥ Cœur',star:'★ Étoile'},PAL=['#c2410c','#2563eb','#16a34a','#9333ea','#db2777','#ca8a04'];
 const IN='font:inherit;color:inherit;background:var(--pn);border:1px solid var(--bd);border-radius:6px;padding:3px 5px;min-width:0';
@@ -223,7 +226,7 @@ async function draw(){const p=await pdf.getPage(page),b=p.getViewport({scale:1})
  const t=await p.getTextContent();
  raw=t.items.filter(i=>i.str&&i.str.trim()).map(i=>{const m=pdfjsLib.Util.transform(vp.transform,i.transform),h=Math.hypot(m[2],m[3]);return{s:i.str,n:norm(i.str),x:m[4]/W,y:(m[5]-h)/H,w:i.width*s/W,h:h/H}});calib();
  if(pdf.numPages===1&&cur)c.toBlob(bl=>{if(bl){tput(cur.id+'/1/p',bl);tput(cur.id+'/1/w',{v:1,n:1,W,H,s0,LM,raw})}},'image/jpeg',.9)}
-async function open(m){cur=m;if(!m.cats)m.cats=[{id:'c0',name:'Général',shape:'circle',color:PAL[0]}];ac=m.cats[0].id;catList();pdf=null;pg0=null;ovSrcEl=null;ovClear();imEl=null;prev=null;T.clear();gen++;paint();dsvg=null;DR={vis:true,s:[]};cs=null;ME=null;meEl=null;plm=false;cal=false;words=[];raw=[];stage.innerHTML='';$('#empty').hidden=true;say('Chargement…');listMaps();$('#stt').textContent=m.name;
+async function open(m){cur=m;if(!m.cats)m.cats=[{id:'c0',name:'Général',shape:'circle',color:PAL[0]}];ac=m.cats[0].id;catList();pdf=null;pg0=null;ovSrcEl=null;ovClear();imEl=null;prev=null;for(const v of T.values())rel(v);T.clear();gen++;paint();dsvg=null;DR={vis:true,s:[]};cs=null;ME=null;meEl=null;plm=false;cal=false;words=[];raw=[];stage.innerHTML='';$('#empty').hidden=true;say('Chargement…');listMaps();$('#stt').textContent=m.name;
  try{
   if(m.type==='tiles'){page=1;W=m.W;H=m.H;s0=1;LM=0;imEl=null;T.clear();gen++;prev=await createImageBitmap(await(await fetch(m.src+'p.jpg')).blob());stage.style.width=W+'px';stage.style.height=H+'px';raw=await(await fetch(m.src+'w.json')).json();calib();paint();if(!m.lay&&m.ovl)m.lay={src:m.ovl,type:'img',cx:.5,cy:.5,w:1,r:0,op:.5,vis:false};await loadOv()}
   else if(m.type==='pdf'){if(!window.pdfjsLib)throw Error('bibliothèque PDF indisponible');
@@ -318,7 +321,7 @@ async function pump(){if(busy||!cur||!prev||(cur.type!=='tiles'&&!imEl))return;i
  for(let j=b;j<=e;j++)for(let i=a;i<=c;i++)if(i*t<W&&j*t<H&&!T.has(L+'/'+i+'/'+j))miss.push([i,j]);
  if(!miss.length)return;miss.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));
  const[i,j]=miss[0],g=gen,key=L+'/'+i+'/'+j;busy=1;
- try{const ck=cur.id+'/'+page+'/'+key,cb=(cur.type!=='tiles')?await tget(ck):null;let cv=cb?await createImageBitmap(cb):null;if(!cv){cv=await mk(L,i,j);if(g===gen&&cv&&cv.toBlob)cv.toBlob(b=>{if(b)tput(ck,b)},'image/jpeg',.85)}if(g===gen){T.set(key,cv);while(T.size>100)T.delete(T.keys().next().value);paint()}}catch(err){console.error('tuile manquante',L,i,j,err);if(g===gen){const z=document.createElement('canvas');z.width=z.height=1;T.set(key,z)}}
+ try{const ck=cur.id+'/'+page+'/'+key,cb=(cur.type!=='tiles')?await tget(ck):null;let cv=cb?await createImageBitmap(cb):null;if(!cv){cv=await mk(L,i,j);if(g===gen&&cv&&cv.toBlob)cv.toBlob(b=>{if(b)tput(ck,b)},'image/jpeg',.85)}if(g===gen){T.set(key,cv);ev();paint()}}catch(err){console.error('tuile manquante',L,i,j,err);if(g===gen){const z=document.createElement('canvas');z.width=z.height=1;T.set(key,z)}}
  busy=0;setTimeout(pump,15)}
 addEventListener('resize',()=>{paint();want()});
 /* calque de dessin (unique) : tracés à main levée */
